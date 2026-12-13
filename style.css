@@ -33,7 +33,7 @@ h2:focus { outline: none; }
 /* Kopfzeile */
 .kopf { max-width: 1160px; margin: 0 auto; padding: 16px max(4vw, 16px); display: flex; align-items: center; gap: 12px; }
 .marke { flex: 1; display: flex; align-items: center; gap: 10px; color: var(--tinte); text-decoration: none; font-size: 18px; font-weight: 800; }
-.marke img { border-radius: 50%; }
+.marke img { border-radius: 22%; }
 .kopf nav { display: flex; align-items: center; gap: 22px; font-size: 15px; }
 .appknopf { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px; border-radius: 14px; background: var(--tinte); color: #fff; text-decoration: none; font-weight: 800; font-size: 15px; flex: none; }
 .appknopf.klein { height: 36px; padding: 0 12px; border-radius: 11px; font-size: 13px; }
@@ -63,7 +63,7 @@ h2:focus { outline: none; }
 .logo-held, .heldbild { position: relative; width: 240px; height: 120px; margin: 0 auto; flex: none; }
 .heldbild { width: 200px; height: 96px; display: grid; place-items: center; }
 .deko { position: absolute; inset: 0; width: 100%; height: 100%; }
-.logo-held img { position: absolute; left: 75px; top: 14px; border-radius: 50%; box-shadow: 0 10px 26px rgba(28, 36, 38, .14); }
+.logo-held img { position: absolute; left: 75px; top: 14px; border-radius: 22%; box-shadow: 0 10px 26px rgba(28, 36, 38, .14); }
 .heldbild .sym { position: relative; }
 
 .karte { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 16px; background: var(--weiss); box-shadow: var(--schatten); }
@@ -147,7 +147,7 @@ button.kachel:hover { box-shadow: 0 0 0 2px var(--aqua), var(--schatten); }
 .orakelkarte { border-radius: 30px; background: var(--weiss); box-shadow: var(--schatten); padding: 4px 22px 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; animation: auf .6s ease-out; }
 .orakelkarte .konfetti { position: relative; width: 300px; max-width: 100%; aspect-ratio: 300 / 170; display: grid; place-items: center; color: var(--petrol); }
 .orakelkarte .mitte-bild { position: relative; }
-.orakelkarte .mitte-bild img { display: block; border-radius: 50%; box-shadow: 0 10px 26px rgba(28, 36, 38, .14); }
+.orakelkarte .mitte-bild img { display: block; border-radius: 22%; box-shadow: 0 10px 26px rgba(28, 36, 38, .14); }
 .orakelkarte .ueber { font-size: 12px; margin-top: -8px; }
 .orakelkarte h2 { font-size: 24px; text-align: center; }
 .orakelkarte p { font-size: 16px; color: var(--text); line-height: 1.55; align-self: stretch; }
@@ -176,7 +176,7 @@ button.kachel:hover { box-shadow: 0 0 0 2px var(--aqua), var(--schatten); }
 .schritt p { font-size: 15px; color: var(--text); }
 .breit-raster { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; }
 .appband { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 28px; align-items: center; padding: 32px 36px; border-radius: 32px; background: var(--aqua-hell); }
-.appband img { border-radius: 50%; box-shadow: 0 10px 26px rgba(28, 36, 38, .14); }
+.appband img { border-radius: 22%; box-shadow: 0 10px 26px rgba(28, 36, 38, .14); }
 .appband h2 { font-size: 28px; font-weight: 900; margin-bottom: 8px; }
 .appband p { color: var(--text); }
 .fuss { border-top: 1px solid var(--linie); }
@@ -214,3 +214,40 @@ button.kachel:hover { box-shadow: 0 0 0 2px var(--aqua), var(--schatten); }
 .text-seite p { color: var(--text); margin: 0 0 10px; max-width: 68ch; }
 .text-seite pre { white-space: pre-wrap; font: 500 13px/1.5 ui-monospace, Menlo, Consolas, monospace; background: var(--weiss); border-radius: 16px; padding: 16px; box-shadow: var(--schatten); }
 .rechtlich .kopf { max-width: 760px; }
+
+/* Wer gießt mit? */
+.rundenart { flex-direction: column; align-items: stretch; gap: 8px; }
+.segmente { display: flex; padding: 3px; border-radius: 12px; background: var(--aqua-hell); }
+.segment { flex: 1; border: 0; height: 36px; border-radius: 10px; background: transparent; font: inherit; font-size: 14px; font-weight: 700; color: var(--petrol); cursor: pointer; }
+.segment.aktiv { background: var(--weiss); color: var(--tinte); box-shadow: 0 1px 4px rgba(28,36,38,.12); }
+
+/* Bonusfrage und Ratespiel */
+.bonus { flex-direction: column; align-items: stretch; gap: 8px; }
+.bonuskopf { display: flex; align-items: center; gap: 8px; }
+.bonus p { font-size: 15px; line-height: 1.45; }
+.geheimnis { flex-direction: column; align-items: flex-start; gap: 8px; padding: 18px; }
+.geheimnis small { font-size: 14px; font-weight: 800; color: var(--petrol); }
+.geheimnis p { font-size: 20px; line-height: 1.4; font-weight: 600; }
+.optionen { display: flex; flex-direction: column; gap: 10px; }
+.option { min-height: 56px; padding: 0 16px; border: 0; border-radius: 14px; background: rgba(133,206,209,.28); font: inherit; font-size: 17px; font-weight: 800; color: var(--tinte); text-align: left; cursor: pointer; }
+.option.richtig { background: rgba(133,206,209,.6); }
+.option.blass { opacity: .5; }
+.option:disabled { cursor: default; }
+
+/* Formen-Lexikon */
+.chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 4px; }
+.chip { flex: none; border: 1px solid var(--rand); border-radius: 999px; padding: 8px 14px; background: var(--weiss); font: inherit; font-size: 14px; font-weight: 700; color: var(--petrol); cursor: pointer; }
+.chip.aktiv { background: var(--petrol); border-color: var(--petrol); color: #fff; }
+.lexbild { height: 190px; }
+.lexkreis { position: relative; width: 124px; height: 124px; border-radius: 50%; background: rgba(133,206,209,.22); display: grid; place-items: center; color: var(--petrol); }
+.pillen { display: flex; gap: 8px; justify-content: center; }
+.marke { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 6px 12px; border-radius: 999px; background: rgba(133,206,209,.2); color: var(--petrol); }
+.marke.koralle { background: rgba(242,112,94,.12); color: var(--koralle); }
+.lexsaetze { flex-direction: column; align-items: stretch; gap: 10px; padding: 18px; }
+.lexsaetze h3 { font-size: 15px; font-weight: 800; color: var(--petrol); }
+.lexsaetze h3.kinder { color: var(--violett-dunkel); border-top: 1px solid var(--rand); padding-top: 10px; }
+.lexsaetze ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.lexsaetze li { display: flex; gap: 10px; align-items: baseline; font-size: 16px; font-weight: 600; line-height: 1.45; }
+.lexsaetze li svg { flex: none; }
+.verwandte { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; }
+.verwandte .kachel { flex: none; width: 84px; height: 78px; }

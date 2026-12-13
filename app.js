@@ -574,7 +574,7 @@ function spruchZiehen(kind) {
 // ---------- Zustand ----------
 
 const neuerSpieler = () => ({ name: '', alter: '', stern: '' });
-const START = () => ({ schritt: 'start', ortID: speicher.get('gussorakel-ort', 'berlin'), anzahl: 3, modus: 'runde', spieler: [], index: 0, gruppe: null, rad: null });
+const START = () => ({ schritt: 'start', ortID: speicher.get('gussorakel-ort', 'berlin'), rundenart: speicher.get('gussorakel-rundenart', 'familie'), lex: null, raten: null, anzahl: 3, modus: 'runde', spieler: [], index: 0, gruppe: null, rad: null });
 let S = START();
 const alterZahl = t => { const n = parseInt(String(t).trim(), 10); return n >= 1 && n <= 120 ? n : null; };
 const gegossen = () => S.spieler.filter(p => p.form);
@@ -600,6 +600,147 @@ function ortWahl() {
     <select id="ort" aria-label="Wo wird gegossen?">${gruppe('Großstädte', D.orte.staedte)}${gruppe('Weitere Orte', D.orte.weitere)}${gruppe('Andere Stadt? Dann dein Bundesland', D.orte.laender)}${gruppe('Chile', D.orte.chile)}<option value="anderswo"${S.ortID === 'anderswo' ? ' selected' : ''}>Außerhalb Deutschlands</option></select></span>${CHEVRON}</label>`;
 }
 
+// ---------- Wer gießt mit? (Familie & Kollegen / Gute Freunde) ----------
+
+function rundenartWahl() {
+  const k = (id, t) => `<button class="segment${S.rundenart === id ? ' aktiv' : ''}" data-aktion="rundenart" data-id="${id}" aria-pressed="${S.rundenart === id}">${t}</button>`;
+  return `<div class="karte rundenart"><small>Wer gießt mit?</small><div class="segmente" role="group" aria-label="Wer gießt mit?">${k('familie', 'Familie &amp; Kollegen')}${k('freunde', 'Gute Freunde')}</div></div>`;
+}
+const ratespielMoeglich = p => S.modus === 'runde' && S.rundenart !== 'freunde' && !!nameAnzeige(p.name);
+
+// ---------- Ratespiel „Wer war das?“ ----------
+
+const LUECKENFUELLER = ['Das Orakel selbst', 'Der Nachbar von gegenüber', 'Die Katze', 'Der Weihnachtsmann', 'Tante Erna',
+  'Der Hund der Familie', 'Das Bleigießen-Set vom letzten Jahr', 'Die Wunderkerze'];
+
+function rateKarten() {
+  const namen = S.spieler.map(p => nameAnzeige(p.name)).filter(Boolean);
+  const karten = [];
+  for (const p of S.spieler) {
+    const name = nameAnzeige(p.name), text = (p.geheimnis || '').trim();
+    if (!name || !text) continue;
+    const andere = [...new Set(mischen(namen).filter(n => n !== name))].slice(0, 2);
+    const optionen = [name, ...andere];
+    for (const f of mischen(LUECKENFUELLER)) { if (optionen.length >= 3) break; if (!optionen.includes(f)) optionen.push(f); }
+    karten.push({ name, geheimnis: text, optionen: mischen(optionen) });
+  }
+  return mischen(karten);
+}
+
+function bonusAngebot(p) {
+  if (!ratespielMoeglich(p)) return '';
+  if (p.geheimnisEntschieden) return p.geheimnis ? `<div class="karte hinweis">${symbol('schloss', 18, 'var(--petrol)')}<span>Danke! Deine Antwort ist versteckt.</span></div>` : '';
+  const name = nameAnzeige(p.name);
+  return `<div class="karte bonus"><div class="bonuskopf">${symbol('funkeln', 20, 'var(--koralle)', 1.9)}<b>Bonus: eine geheime Frage</b></div>
+    <p>${esc(name)}, dauert nur einen Moment. Deine Antwort sieht erst mal niemand.</p>
+    <div class="reihe">${nebenknopf('geheimnis', 'stift', 'Mitmachen')}${nebenknopf('geheimnis-nein', 'ueberspringen', 'Überspringen')}</div></div>`;
+}
+
+function ansichtGeheimnis() {
+  const p = S.spieler[S.index];
+  const name = nameAnzeige(p.name);
+  return `<div class="leiste"><button class="pille" data-aktion="geheimnis-zurueck">Abbrechen</button><span class="titel">Bonusfrage</span><span class="rechts"></span></div>
+    ${heldbild('frageBlase')}
+    <h2 class="mitte">Was weiß hier niemand über dich?</h2>
+    <p class="mitte">${name ? esc(name) + ', ein' : 'Ein'} Satz reicht. Später raten die anderen, von wem er ist.</p>
+    <form class="personform" data-form="geheimnis">
+      <label class="feldzeile"><span>Deine Antwort</span><input name="antwort" type="text" autocomplete="off" maxlength="140" placeholder="Zum Beispiel: Ich kann jonglieren"></label>
+      ${hauptknopf('geheimnis-fertig', 'haken', 'Fertig')}
+      <div class="karte hinweis">${symbol('schloss', 18, 'var(--petrol)')}<span>Nach „Fertig“ verschwindet deine Antwort vom Bildschirm. Sie bleibt nur bis zum Ende der Runde in diesem Browser.</span></div>
+    </form>`;
+}
+
+function ratenEinstieg() {
+  if (S.rundenart === 'freunde' || !rateKarten().length) return '';
+  return `<button class="zeile" data-aktion="raten">${'<span class="kreis">' + symbol('frageBlase', 24) + '</span>'}<span class="text"><b>Bonus: Wer war das?</b><small>Ratet, wer was über sich verraten hat</small></span>${CHEVRON}</button>`;
+}
+
+function ansichtRaten() {
+  const r = S.raten;
+  const kopf = `<div class="leiste"><button class="pille" data-aktion="raten-schliessen">Schließen</button><span class="titel">Wer war das?</span><span class="rechts">${r.phase === 'karte' ? `${r.pos + 1} von ${r.karten.length}` : ''}</span></div>`;
+  if (r.phase === 'einleitung') return `${kopf}${heldbild('frageBlase')}
+    <h2 class="mitte">Was niemand über euch weiß</h2>
+    <p class="mitte">Einer liest vor, alle raten gemeinsam. Tippt auf den Namen, auf den ihr euch einigt.</p>
+    <div class="fuellen"></div>${hauptknopf('raten-los', 'start', 'Los geht’s')}`;
+  if (r.phase === 'ende') return `${kopf}${heldbild('funkeln')}
+    <h2 class="mitte">${r.treffer} von ${r.karten.length} richtig geraten</h2>
+    <p class="mitte">Jetzt wisst ihr mehr übereinander. Frohes neues Jahr!</p>
+    <div class="fuellen"></div>${hauptknopf('raten-schliessen', 'haken', 'Bonusspiel beenden')}`;
+  const k = r.karten[r.pos];
+  const optionen = k.optionen.map((o, i) => {
+    const kl = r.tipp == null ? '' : (o === k.name ? ' richtig' : (o === r.tipp ? ' falsch' : ' blass'));
+    return `<button class="option${kl}" data-aktion="raten-tipp" data-id="${i}"${r.tipp != null ? ' disabled' : ''}>${esc(o)}</button>`;
+  }).join('');
+  return `${kopf}
+    <div class="karte geheimnis"><small>Was hier niemand weiß</small><p>„${esc(k.geheimnis)}“</p></div>
+    <div class="optionen">${optionen}</div>
+    ${r.tipp != null ? `<h2 class="mitte">${r.tipp === k.name ? 'Richtig!' : 'Daneben!'} Das war ${esc(k.name)}.</h2>
+      <div class="fuellen"></div>${hauptknopf('raten-weiter', 'weiter', r.pos + 1 < r.karten.length ? 'Nächste Antwort' : 'Fertig')}` : '<div class="fuellen"></div>'}`;
+}
+
+// ---------- Formen-Lexikon ----------
+
+const lexNorm = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
+
+function ansichtLexikon() {
+  const l = S.lex;
+  const chip = (id, t) => `<button class="chip${l.kategorie === id ? ' aktiv' : ''}" data-aktion="lex-kat" data-id="${id}">${t}</button>`;
+  const kats = KATEGORIEN.filter(([k]) => D.formen.some(f => f.kategorie === k));
+  return `<div class="leiste"><button class="pille" data-aktion="neu">Zurück</button><span class="titel">Formen-Lexikon</span><span class="rechts"></span></div>
+    <small class="radkopf">Alle Formen und ihre Bedeutung</small>
+    <label class="suche"><span class="unsichtbar">Form suchen</span><input id="lexsuche" type="search" placeholder="Form suchen, z. B. Drache" autocomplete="off" value="${esc(l.suche)}"></label>
+    <div class="chips">${chip('', 'Alle')}${kats.map(([k, t]) => chip(k, t)).join('')}</div>
+    <div id="lexliste"></div>`;
+}
+
+function lexikonListe() {
+  const ziel = $('#lexliste');
+  if (!ziel) return;
+  const l = S.lex;
+  const gesucht = l.suche.trim();
+  const passtKat = f => !l.kategorie || f.kategorie === l.kategorie;
+  const lk = f => `<button class="kachel" data-aktion="lex-form" data-id="${esc(f.id)}"><span class="funkeln" aria-hidden="true"></span>${formBild(f, 32)}<span>${esc(f.name)}</span></button>`;
+  if (gesucht) {
+    const t = treffer(gesucht).filter(f => f.id !== 'frei' && passtKat(f));
+    ziel.innerHTML = t.length ? `<div class="raster">${t.map(lk).join('')}</div>`
+      : '<p class="karte hinweis">Diese Form kennt das Gießbuch nicht. Beim Gießen deutet das Orakel trotzdem jedes Wort.</p>';
+    return;
+  }
+  const formen = D.formen.filter(passtKat).sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  const gruppen = [];
+  for (const f of formen) {
+    const b = lexNorm(f.name[0]);
+    if (gruppen.length && gruppen[gruppen.length - 1][0] === b) gruppen[gruppen.length - 1][1].push(f); else gruppen.push([b, [f]]);
+  }
+  ziel.innerHTML = gruppen.map(([b, fs]) => `<h3 class="abschnitt">${b}</h3><div class="raster">${fs.map(lk).join('')}</div>`).join('');
+}
+
+function verwandteFormen(form) {
+  const gleich = D.formen.filter(f => f.id !== form.id && f.kategorie === form.kategorie);
+  // Fest je Form, damit die Auswahl beim Wiederkommen gleich bleibt.
+  const h = id => [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  return gleich.sort((a, b) => (h(a.id + form.id) - h(b.id + form.id))).slice(0, 8);
+}
+
+function ansichtLexikonForm() {
+  const f = formFinden(S.lex.form);
+  const jahr = String(zieljahr());
+  const mitJahr = t => esc(t.split('{jahr}').join(jahr));
+  const kat = (KATEGORIEN.find(([k]) => k === f.kategorie) || [, ''])[1];
+  const satz = t => `<li>${symbol('funkeln', 15, 'var(--koralle)', 1.9)}<span>${mitJahr(t)}</span></li>`;
+  return `<div class="leiste"><button class="pille" data-aktion="lexikon-zurueck">Zurück</button><span class="titel">${esc(f.name)}</span><span class="rechts"></span></div>
+    <div class="logo-held lexbild" aria-hidden="true">${STERNE}<span class="lexkreis">${formBild(f, 100)}</span></div>
+    <h2 class="mitte">${esc(f.name)}</h2>
+    <div class="pillen mitte"><span class="marke">${esc(kat)}</span>${D.beliebt.includes(f.id) ? '<span class="marke koralle">Oft gegossen</span>' : ''}</div>
+    <div class="karte lexsaetze"><small class="radkopf">Was das Orakel sagt</small>
+      ${f.bedeutungen.length ? `<h3>Für Erwachsene</h3><ul>${f.bedeutungen.map(satz).join('')}</ul>` : ''}
+      ${f.kinderBedeutung ? `<h3 class="kinder">Für Kinder</h3><ul>${satz(f.kinderBedeutung)}</ul>` : ''}
+    </div>
+    <small class="radkopf">Auch interessant</small>
+    <div class="verwandte">${verwandteFormen(f).map(v => `<button class="kachel" data-aktion="lex-form" data-id="${esc(v.id)}">${formBild(v, 26)}<span>${esc(v.name)}</span></button>`).join('')}</div>
+    <p class="klein mitte">Die ganze Deutung mit Spruch gibt es erst nach dem Guss.</p>`;
+}
+
 // ---------- Ansichten ----------
 
 function ansichtStart() {
@@ -607,8 +748,10 @@ function ansichtStart() {
     <div class="logo-held" aria-hidden="true">${STERNE}<img src="logo.png" alt="" width="90" height="90"></div>
     <h2 class="mitte">Wer gießt heute?</h2>
     ${ortWahl()}
+    ${rundenartWahl()}
     ${zeileKnopf('runde', 'gruppe', 'Gießrunde starten', 'Ein Handy für alle, am Ende das Gruppenorakel', true)}
     ${zeileKnopf('allein', 'funkeln', 'Allein gießen', 'Form eintippen, Deutung lesen')}
+    ${zeileKnopf('lexikon', 'raster', 'Formen-Lexikon', 'Alle Formen und ihre Bedeutung')}
     <p class="klein mitte">Nur zum Spaß: Das Orakel sagt nichts vorher, es macht Silvester lustiger.</p>`;
 }
 
@@ -773,6 +916,7 @@ function ansichtDeutung() {
   else haupt = hauptknopf('nochmal-allein', 'neu', 'Noch einmal gießen');
   return `${leiste(S.modus === 'runde' ? 'Gießrunde' : 'Allein gießen', personZaehler())}
     ${karteDeutung(p)}
+    ${bonusAngebot(p)}
     ${S.modus !== 'runde' ? appHinweis() : ''}
     <div class="fuellen"></div>
     ${haupt}
@@ -792,6 +936,7 @@ function ansichtGruppe() {
       <footer>${esc(fusszeile(ortFinden(S.ortID)))}</footer>
     </article>
     <ul class="runde-liste">${gegossen().map(p => `<li>${formBild(p.form, 26)}<b>${esc(nameAnzeige(p.name) || 'Ohne Namen')}</b><span>${esc(p.form.mitArtikel)}</span></li>`).join('')}</ul>
+    ${ratenEinstieg()}
     ${appHinweis()}
     <div class="fuellen"></div>
     <div class="reihe">${nebenknopf('teilen-gruppe', 'teilen', 'Teilen')}${nebenknopf('neu', 'neu', 'Neue Runde')}</div>`;
@@ -804,7 +949,7 @@ const buehne = () => $('#buehne');
 function render() {
   sichern();
   document.body.classList.toggle('im-spiel', S.schritt !== 'start');
-  const ansicht = { start: ansichtStart, runde: ansichtRunde, person: ansichtPerson, form: ansichtForm, rad: ansichtRad, deutung: ansichtDeutung, gruppe: ansichtGruppe }[S.schritt] || ansichtStart;
+  const ansicht = { start: ansichtStart, runde: ansichtRunde, person: ansichtPerson, form: ansichtForm, rad: ansichtRad, deutung: ansichtDeutung, gruppe: ansichtGruppe, geheimnis: ansichtGeheimnis, raten: ansichtRaten, lexikon: ansichtLexikon, lexform: ansichtLexikonForm }[S.schritt] || ansichtStart;
   buehne().innerHTML = ansicht();
   buehne().dataset.schritt = S.schritt;
   binden();
@@ -877,6 +1022,16 @@ function binden() {
     f.addEventListener('submit', e => { e.preventDefault(); aktion('person-weiter'); });
     f.addEventListener('input', () => { personUebernehmen(); sichern(); });
   }
+  const g = $('form[data-form="geheimnis"]');
+  if (g) {
+    g.addEventListener('submit', e => { e.preventDefault(); aktion('geheimnis-fertig'); });
+    setTimeout(() => g.elements.antwort.focus(), 50);
+  }
+  const ls = $('#lexsuche');
+  if (ls) {
+    lexikonListe();
+    ls.addEventListener('input', () => { S.lex.suche = ls.value; lexikonListe(); });
+  }
   const suche = $('#formsuche');
   if (suche) {
     trefferZeigen('');
@@ -922,6 +1077,26 @@ function aktion(a, k) {
       break;
     case 'neu': S = { ...START(), ortID: S.ortID }; render(); zeigen(); break;
     case 'teilen': { const p = S.spieler[S.index]; teilen((nameAnzeige(p.name) ? nameAnzeige(p.name) + ': ' : '') + ersterGross(p.form.mitArtikel) + '\n' + p.deutung); break; }
+    case 'rundenart': S.rundenart = k.dataset.id; speicher.set('gussorakel-rundenart', S.rundenart); render(); break;
+    case 'geheimnis': weiter('geheimnis'); break;
+    case 'geheimnis-nein': { const p = S.spieler[S.index]; p.geheimnisEntschieden = true; p.geheimnis = null; render(); break; }
+    case 'geheimnis-zurueck': weiter('deutung'); break;
+    case 'geheimnis-fertig': {
+      const f = $('form[data-form="geheimnis"]'); const t = f ? f.elements.antwort.value.trim() : '';
+      const p = S.spieler[S.index]; p.geheimnisEntschieden = true; p.geheimnis = t || null; weiter('deutung'); break;
+    }
+    case 'raten': S.raten = { karten: rateKarten(), phase: 'einleitung', pos: 0, tipp: null, treffer: 0 }; weiter('raten'); break;
+    case 'raten-los': S.raten.phase = S.raten.karten.length ? 'karte' : 'ende'; weiter('raten'); break;
+    case 'raten-tipp': {
+      const r = S.raten; const kk = r.karten[r.pos]; if (r.tipp != null) break;
+      r.tipp = kk.optionen[+k.dataset.id]; if (r.tipp === kk.name) r.treffer++; render(); break;
+    }
+    case 'raten-weiter': { const r = S.raten; r.tipp = null; if (r.pos + 1 < r.karten.length) r.pos++; else r.phase = 'ende'; weiter('raten'); break; }
+    case 'raten-schliessen': S.raten = null; weiter('gruppe'); break;
+    case 'lexikon': S.lex = { suche: '', kategorie: '', form: null }; weiter('lexikon'); break;
+    case 'lex-kat': S.lex.kategorie = k.dataset.id; render(); break;
+    case 'lex-form': S.lex.form = k.dataset.id; weiter('lexform'); break;
+    case 'lexikon-zurueck': S.lex.form = null; weiter('lexikon'); break;
     case 'teilen-gruppe': teilen('Unser Gruppenorakel ' + zieljahr() + ':\n' + S.gruppe); break;
   }
 }
@@ -951,6 +1126,11 @@ async function start() {
     if (S.schritt === 'rad') S.rad ? (S.rad.fertig = true) : (S.schritt = 'start');
     if ((S.schritt === 'person' || S.schritt === 'form' || S.schritt === 'deutung') && !S.spieler[S.index]) S = START();
     if (S.schritt === 'deutung' && !S.spieler[S.index].form) S.schritt = 'form';
+    if (S.schritt === 'geheimnis') S.schritt = S.spieler[S.index] && S.spieler[S.index].form ? 'deutung' : 'start';
+    if (S.schritt === 'raten' && !(S.raten && S.raten.karten)) S.schritt = S.gruppe ? 'gruppe' : 'start';
+    if ((S.schritt === 'lexikon' || S.schritt === 'lexform') && !S.lex) S.schritt = 'start';
+    if (S.schritt === 'lexform' && !formFinden(S.lex.form)) S.schritt = 'lexikon';
+    S.rundenart = speicher.get('gussorakel-rundenart', 'familie');
   }
   // Oft gegossen auf der Startseite
   const leiste = $('#oft');
