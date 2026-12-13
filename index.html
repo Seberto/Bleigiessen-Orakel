@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bleigießen-Orakel – Bleigießen ohne Blei, direkt im Browser</title>
+<meta name="description" content="Der Silvesterbrauch als Spiel für die ganze Runde: Wachs oder Zinn gießen, Form eintippen, Deutung lesen. Mit Gruppenorakel und Zufallsrad. Kostenlos, ohne Anmeldung, ohne Tracking.">
+<meta name="theme-color" content="#F3F1EC">
+<meta property="og:title" content="Bleigießen-Orakel">
+<meta property="og:description" content="Bleigießen ohne Blei: Form eintippen, Deutung lesen, zum Schluss das Gruppenorakel.">
+<meta property="og:image" content="logo.png">
+<meta property="og:type" content="website">
+<meta name="apple-itunes-app" content="app-id=6843764409">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="fonts/nunito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script src="symbole.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+
+<header class="kopf">
+  <a class="marke" href="./"><img src="logo.png" alt="" width="40" height="40"><span>Bleigießen-Orakel</span></a>
+  <nav aria-label="Seite">
+    <a class="nur-breit" href="#so-gehts">So geht’s</a>
+    <a class="nur-breit" href="#formen">Formen</a>
+    <a class="appknopf klein appstore" href="#" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5z"/><path d="M10.5 18.5h3"/></svg>App</a>
+  </nav>
+</header>
+
+<main>
+  <section class="held">
+    <div class="held-text">
+      <p class="ueber">Dein Silvester-Orakel für <span class="jahr">2027</span></p>
+      <h1>Bleigießen ohne Blei.</h1>
+      <p class="einleitung">Der Silvesterbrauch als Spiel für die ganze Runde: Wachs oder Zinn gießen, Form eintippen, Deutung lesen – mit Geschichten zu deinem Namen und deinem Ort. Direkt im Browser.</p>
+      <ul class="merkmale">
+        <li><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#246C70" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5z"/><path d="M10.5 18.5h3"/></svg>Ein Handy reicht. Es wandert reihum, am Ende gibt es das Gruppenorakel.</li>
+        <li><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#246C70" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5h14a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5h-14a1.5 1.5 0 0 1-1.5-1.5v-10a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M7.2 5.5v13M12.8 5.5v13"/><path d="M18.5 13.5h2.3V8.6"/><path d="M19.9 6.8a.9.9 0 1 0 1.8 0a.9.9 0 1 0-1.8 0"/></svg>Kein Gießset? Das Zufallsrad zieht eure Formen.</li>
+        <li><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#246C70" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 10.5h11a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 19v-7a1.5 1.5 0 0 1 1.5-1.5z"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/><path d="M12 14.5v2"/></svg>Alles bleibt in diesem Browser. Kein Konto, keine Werbung, kein Tracking.</li>
+      </ul>
+    </div>
+    <div id="buehne" class="buehne" aria-live="polite">
+      <p class="mitte klein">Das Orakel schlägt seine Bücher auf …</p>
+    </div>
+  </section>
+
+  <section id="so-gehts" class="abschnitt-seite">
+    <h2>So geht’s</h2>
+    <div class="schritte">
+      <div class="schritt"><span class="kreis"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#246C70" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21c-3.6 0-6-2.4-6-5.6 0-3.6 3-5.4 3.6-9.4 2.6 1.6 3.4 3.6 3.2 5.4 1-.6 1.6-1.6 1.8-2.8 2 1.6 3.4 4 3.4 6.8 0 3.2-2.4 5.6-6 5.6z"/><path d="M12 21c-1.4 0-2.4-1-2.4-2.4 0-1.6 1.4-2.4 2.4-4 1 1.6 2.4 2.4 2.4 4 0 1.4-1 2.4-2.4 2.4z"/></svg></span><h3>Schmelzen</h3><p>Wachs oder Zinn auf dem Löffel über der Kerze erhitzen. Echtes Blei ist giftig und in der EU verboten.</p></div>
+      <div class="schritt"><span class="kreis"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#246C70" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5s-6 6.4-6 10.6a6 6 0 0 0 12 0c0-4.2-6-10.6-6-10.6z"/><path d="M9.2 14.6a2.9 2.9 0 0 0 2.4 2.6"/></svg></span><h3>Gießen</h3><p>Mit Schwung ins kalte Wasser, dann die Figur gegen das Licht halten.</p></div>
+      <div class="schritt"><span class="kreis"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#246C70" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-4.5 3.5v-3.5H4a1 1 0 0 1-1-1v-10a1 1 0 0 1 1-1z"/><path d="M10 9.6a2.1 2.1 0 0 1 4 .7c0 1.4-2 1.6-2 2.9"/><path d="M12 15h.01"/></svg></span><h3>Deuten</h3><p>Eintippen, was du erkennst. Das Orakel kennt <span class="anzahl-formen">142</span> Formen und deutet notfalls auch eigene Wörter.</p></div>
+    </div>
+  </section>
+
+  <section id="formen" class="abschnitt-seite">
+    <h2>Oft gegossen</h2>
+    <div id="oft" class="raster breit-raster"></div>
+  </section>
+
+  <section class="abschnitt-seite">
+    <div class="appband">
+      <img src="logo.png" alt="" width="96" height="96">
+      <div>
+        <h2>Noch mehr Orakel in der App</h2>
+        <p>Die iPhone-App merkt sich eure Deutungen und fragt nächstes Silvester: Was ist eingetroffen? Und eure Orakelkarten teilt ihr dort als Bild.</p>
+      </div>
+      <a class="appknopf appstore" href="#" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5z"/><path d="M10.5 18.5h3"/></svg>Laden im App Store</a>
+    </div>
+  </section>
+</main>
+
+<footer class="fuss">
+  <div>
+    <span>Nur zum Spaß: Das Orakel sagt nichts vorher, es macht Silvester lustiger.</span>
+    <a href="impressum.html">Impressum</a>
+    <a href="datenschutz.html">Datenschutz</a>
+    <a href="lizenzen.html">Lizenzen</a>
+  </div>
+</footer>
+
+<div id="meldung" class="meldung" role="status"></div>
+<noscript><p class="mitte">Für das Orakel braucht dein Browser JavaScript.</p></noscript>
+</body>
+</html>
