@@ -123,16 +123,21 @@ button.kachel:hover { box-shadow: 0 0 0 2px var(--aqua), var(--schatten); }
 /* Zufallsrad */
 .rad { position: relative; height: 300px; display: grid; place-items: center; margin: 4px 0; }
 .rad .deko { inset: -10px 0; height: calc(100% + 20px); }
-.fenster { position: relative; width: 212px; height: 280px; border-radius: 30px; background: var(--aqua-hell); overflow: hidden; box-shadow: var(--schatten); }
-.fenster::after { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--aqua-hell) 0, transparent 30%, transparent 70%, var(--aqua-hell) 100%); opacity: .9; pointer-events: none; }
+.automat { position: relative; display: flex; gap: 8px; padding: 14px; border-radius: 30px; background: var(--weiss); box-shadow: var(--schatten); }
+.walze { position: relative; width: 90px; height: 252px; border-radius: 18px; background: var(--aqua-hell); overflow: hidden; border: 1px solid rgba(36,108,112,.12); }
+.walze::after { content: ""; position: absolute; inset: 0; background: linear-gradient(var(--aqua-hell) 0, transparent 30%, transparent 70%, var(--aqua-hell) 100%); opacity: .9; pointer-events: none; }
 .band { position: absolute; left: 0; right: 0; top: 0; color: var(--petrol); will-change: transform; }
-.radzeile { height: 110px; display: grid; place-items: center; opacity: .55; }
-.radzeile.ziel { opacity: 1; }
-.radzeile .form { width: 64px; height: 64px; }
-.rahmen { position: absolute; left: 14px; right: 14px; top: 85px; height: 110px; border: 2px solid var(--aqua); border-radius: 22px; z-index: 1; }
+.radzeile { height: 84px; display: grid; place-items: center; opacity: .5; transition: transform .25s; }
+.walze.steht .radzeile.ziel { opacity: 1; transform: scale(1.18); }
+.rad.jackpot .walze .radzeile.ziel { transform: scale(1.3); }
+.radzeile .form { width: 52px; height: 52px; }
+.rahmen { position: absolute; left: 8px; right: 8px; top: calc(50% - 44px); height: 88px; border: 2px solid var(--aqua); border-radius: 20px; z-index: 1; pointer-events: none; }
+.rad.jackpot .rahmen { border: 3.5px solid var(--gold, #E0A63A); }
+.radkopf { font-size: 12px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: var(--petrol); }
+.radkopf.gold { color: var(--gold, #E0A63A); }
 .zeiger { position: absolute; top: 50%; width: 12px; height: 18px; margin-top: -9px; background: var(--koralle); clip-path: polygon(0 0, 100% 50%, 0 100%); }
-.zeiger.links { left: calc(50% - 120px); }
-.zeiger.rechts { right: calc(50% - 120px); transform: rotate(180deg); }
+.zeiger.links { left: calc(50% - 172px); }
+.zeiger.rechts { right: calc(50% - 172px); transform: rotate(180deg); }
 .ergebnis { display: flex; flex-direction: column; gap: 2px; min-height: 56px; }
 .ergebnis small { font-size: 12px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: var(--petrol); }
 .ergebnis b { font-size: 24px; font-weight: 800; }

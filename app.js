@@ -609,7 +609,6 @@ function ansichtStart() {
     ${ortWahl()}
     ${zeileKnopf('runde', 'gruppe', 'Gießrunde starten', 'Ein Handy für alle, am Ende das Gruppenorakel', true)}
     ${zeileKnopf('allein', 'funkeln', 'Allein gießen', 'Form eintippen, Deutung lesen')}
-    ${zeileKnopf('rad-allein', 'walzen', 'Kein Gießset?', 'Das Orakel dreht am Rad und zieht deine Form')}
     <p class="klein mitte">Nur zum Spaß: Das Orakel sagt nichts vorher, es macht Silvester lustiger.</p>`;
 }
 
@@ -681,40 +680,72 @@ function alleFormenZeigen() {
   }).join('');
 }
 
+const RAD_ZEILE = 84;
 function ansichtRad() {
   const r = S.rad;
-  const band = r.band.map((id, i) => `<div class="radzeile${i === r.ziel ? ' ziel' : ''}">${formBild(formFinden(id), 64)}</div>`).join('');
-  const fertig = r.fertig;
-  const ziel = formFinden(r.band[r.ziel]);
+  const ziel = formFinden(r.zielId);
+  const alleStehen = r.stehen.every(Boolean);
+  const jackpot = alleStehen && !r.knapp;
+  const p = S.spieler[S.index];
+  const name = p ? nameAnzeige(p.name) : '';
+  const kopf = jackpot ? 'Jackpot! Drei gleiche' : (r.knapp && alleStehen ? 'Knapp daneben' : 'Kein Gießset? Kein Problem');
+  const titel = jackpot ? 'Es ist ' + ziel.mitArtikel + '!' : (r.knapp && alleStehen ? 'Fast! Das Orakel ziert sich noch'
+    : (name ? esc(name) + ', das Orakel zieht deine Form' : 'Das Orakel zieht deine Form'));
+  let lauf = 'Ratter, ratter … die Walzen laufen';
+  if (r.knapp && alleStehen) lauf = 'Gleich nochmal …';
+  else if (r.stehen[0] && r.stehen[1]) lauf = (D.mehrzahl[ziel.id] ? 'Zwei ' + D.mehrzahl[ziel.id] : 'Zweimal ' + ziel.name) + ' … und die dritte Walze?';
+  const walzen = r.baender.map((band, i) => `<div class="walze${r.stehen[i] ? ' steht' : ''}"><div class="band" data-walze="${i}" style="transform:translateY(${RAD_ZEILE - (r.stehen[i] || r.fertig ? band.length - 2 : 1) * RAD_ZEILE}px)">${
+    band.map((id, j) => `<div class="radzeile${j === band.length - 2 ? ' ziel' : ''}">${formBild(formFinden(id), 52)}</div>`).join('')}</div></div>`).join('');
   return `${leiste('Kein Gießset?', personZaehler())}
-    <h2 class="mitte">Kein Gießset? Kein Problem</h2>
-    <p class="mitte">Das Orakel dreht am Rad und zieht deine Form.</p>
-    <div class="rad" role="img" aria-label="${fertig ? 'Das Rad zeigt: ' + esc(ziel.name) : 'Das Rad dreht sich'}">
+    <div class="mitte"><small class="radkopf${jackpot ? ' gold' : ''}">${kopf}</small></div>
+    <h2 class="mitte">${esc(titel)}</h2>
+    <div class="rad${jackpot ? ' jackpot' : ''}" role="img" aria-label="${jackpot ? 'Jackpot, drei Mal ' + esc(ziel.name) : 'Die Walzen laufen'}">
       ${STERNE}
       <span class="zeiger links"></span><span class="zeiger rechts"></span>
-      <div class="fenster"><div class="band" style="transform:translateY(${85 - (fertig ? r.ziel : 1) * 110}px)">${band}</div><span class="rahmen"></span></div>
+      <div class="automat">${walzen}<span class="rahmen"></span></div>
     </div>
-    <div class="ergebnis mitte" aria-live="polite">${fertig ? `<small>Das Rad sagt</small><b>${esc(ziel.mitArtikel)}</b>` : '<b class="rattert">Ratter, ratter … das Rad dreht sich</b>'}</div>
+    ${jackpot ? '' : `<div class="ergebnis mitte" aria-live="polite"><b class="rattert">${esc(lauf)}</b></div>`}
     <div class="fuellen"></div>
-    ${fertig ? `${hauptknopf('rad-deutung', 'weiter', 'Zur Deutung')}<div class="reihe">${nebenknopf('rad', 'neu', 'Nochmal')}${nebenknopf('rad-selbst', 'stift', 'Selbst eintippen')}</div>` : ''}`;
+    ${jackpot ? `${hauptknopf('rad-deutung', 'weiter', 'Zur Deutung')}<div class="reihe">${nebenknopf('rad', 'neu', 'Nochmal')}${nebenknopf('rad-selbst', 'stift', 'Selbst eintippen')}</div>` : ''}`;
 }
 
-function radDrehen() {
-  const formen = D.formen;
+let radTimer = [];
+function radDrehen(beinaheErlaubt = true) {
+  radTimer.forEach(clearTimeout); radTimer = [];
+  const formen = D.formen.filter(f => f.id !== 'frei');
   const ziel = zufall(formen);
-  const band = mischen(formen).slice(0, 34).filter(f => f.id !== ziel.id);
-  band.push(ziel, ...mischen(formen.filter(f => f.id !== ziel.id)).slice(0, 2));
-  S.rad = { band: band.map(f => f.id), ziel: band.length - 3, fertig: false };
+  const andere = formen.filter(f => f.id !== ziel.id);
+  const ruhig = wenigBewegung();
+  const beinahe = beinaheErlaubt && !ruhig && Math.random() < 1 / 3;
+  const daneben = zufall(andere);
+  const schritte = [12, 18, 25];
+  const baender = schritte.map((n, i) => {
+    const endet = (beinahe && i === 2) ? daneben : ziel;
+    const pool = formen.filter(f => f.id !== endet.id);
+    const band = mischen(pool).slice(0, n + 1);
+    if (beinahe && i === 2) band[band.length - 1] = ziel;
+    band.push(endet, ...mischen(pool).slice(0, 1));
+    return band.map(f => f.id);
+  });
+  S.rad = { baender, zielId: ziel.id, knapp: beinahe, stehen: [false, false, false], fertig: false };
   S.schritt = 'rad';
   render();
-  const el = $('.band');
-  if (!el) return;
-  const dauer = wenigBewegung() ? 0 : 2600;
+  const dauern = ruhig ? [0, 0, 0] : [1300, 2000, 2800];
   requestAnimationFrame(() => requestAnimationFrame(() => {
-    el.style.transition = dauer ? `transform ${dauer}ms cubic-bezier(.12,.7,.15,1)` : 'none';
-    el.style.transform = `translateY(${85 - S.rad.ziel * 110}px)`;
+    document.querySelectorAll('.band[data-walze]').forEach(el => {
+      const i = +el.dataset.walze;
+      el.style.transition = dauern[i] ? `transform ${dauern[i]}ms cubic-bezier(.12,.7,.15,1)` : 'none';
+      el.style.transform = `translateY(${RAD_ZEILE - (baender[i].length - 2) * RAD_ZEILE}px)`;
+    });
   }));
-  setTimeout(() => { if (S.schritt === 'rad' && S.rad) { S.rad.fertig = true; render(); } }, dauer + 150);
+  const r = S.rad;
+  dauern.forEach((d, i) => radTimer.push(setTimeout(() => {
+    if (S.rad !== r || S.schritt !== 'rad') return;
+    r.stehen[i] = true;
+    if (r.stehen.every(Boolean) && !r.knapp) r.fertig = true;
+    render();
+    if (r.stehen.every(Boolean) && r.knapp) radTimer.push(setTimeout(() => { if (S.rad === r && S.schritt === 'rad') radDrehen(false); }, 1100));
+  }, d + 60)));
 }
 
 function karteDeutung(p) {
@@ -805,7 +836,7 @@ function rundeStarten(modus, anzahl, mitRad = false) {
   S.spieler = Array.from({ length: anzahl }, neuerSpieler);
   S.index = 0;
   S.gruppe = null;
-  S.rad = mitRad ? { band: [], ziel: 0, fertig: false } : null;
+  S.rad = mitRad ? { baender: [], zielId: null, knapp: false, stehen: [false, false, false], fertig: false } : null;
   weiter('person');
 }
 
@@ -877,7 +908,7 @@ function aktion(a, k) {
     case 'unklar': deutungErzeugen(D.unklar); break;
     case 'alle': alleFormenZeigen(); break;
     case 'rad': radDrehen(); zeigen(); break;
-    case 'rad-deutung': deutungErzeugen(formFinden(S.rad.band[S.rad.ziel])); break;
+    case 'rad-deutung': deutungErzeugen(formFinden(S.rad.zielId)); break;
     case 'rad-selbst': S.rad = null; weiter('form'); break;
     case 'form-aendern': {
       const p = S.spieler[S.index]; delete p.form; delete p.deutung; weiter('form'); break;
