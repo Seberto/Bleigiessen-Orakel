@@ -85,6 +85,18 @@ const Sitzung = {
     const benutzt = this.daten.verbraucht[topf] || [];
     return kandidaten.filter(k => !benutzt.includes(k));
   },
+  ziehEinmalig(topf, kandidaten) {
+    const frei = this.freie(topf, kandidaten);
+    if (!frei.length) return null;
+    const wahl = zufall(frei);
+    (this.daten.verbraucht[topf] = this.daten.verbraucht[topf] || []).push(wahl);
+    this.sichern();
+    return wahl;
+  },
+  vergiss(praefix) {
+    for (const k of Object.keys(this.daten.verbraucht)) if (k.startsWith(praefix)) delete this.daten.verbraucht[k];
+    this.sichern();
+  },
   zieh(topf, kandidaten) {
     if (!kandidaten.length) return null;
     let benutzt = this.daten.verbraucht[topf] || [];
@@ -312,9 +324,42 @@ function formSatz(form, stufe, w) {
 }
 
 function altersgruppe(a) { return a < 9 ? 4 : a <= 12 ? 9 : a <= 17 ? 13 : a <= 29 ? 18 : a <= 44 ? 30 : a <= 59 ? 45 : 60; }
-function alterssatz(alter, stufe, w) {
-  const g = altersgruppe(alter);
-  return zieh('alter-' + g, geeignet(D.gruppe.alterssaetze[String(g)] || [], w, stufe), w);
+function alterssatzVorlagen(alter, stufe, w, form) {
+  const alle = geeignet(D.gruppe.alterssaetze[String(altersgruppe(alter))] || [], w, stufe);
+  if (!form) return alle;
+  const ohne = alle.filter(v => !nennt(einsetzen(v, w) || v, form));
+  return ohne.length ? ohne : alle;
+}
+function alterssatz(alter, stufe, w, form) {
+  return zieh('alter-' + altersgruppe(alter), alterssatzVorlagen(alter, stufe, w, form), w);
+}
+
+// Wie der Fakt zum Ort in die Deutung kommt (Einschub, „wo“, Vorsatz oder Nachsatz)
+const NACHSATZ = ['Und das ', 'Wohlgemerkt ', 'Ausgerechnet '];
+const NACHSATZ_VIELE = [...NACHSATZ, 'Mitten ', 'Und zwar ', 'So etwas gibt es nur ', 'Kein Wunder '];
+function ortsbildMitWo(bild) {
+  for (const a of ['einer Stadt, in der ', 'der Stadt, in der ', 'einem Land, in dem ', 'dem Land, in dem ', 'einem Viertel, in dem ', 'einem Stadtteil, in dem ']) {
+    if (bild.startsWith(a)) return 'wo ' + bild.slice(a.length);
+  }
+  return null;
+}
+function ortsbildEinbau(bild, inOrtText, nachsatzErlaubt, viele) {
+  const mitWo = ortsbildMitWo(bild);
+  const eigenerSatz = nachsatzErlaubt && ['einer ', 'der ', 'dem ', 'einem ', 'wo '].some(p => bild.startsWith(p));
+  const anfaenge = viele ? NACHSATZ_VIELE : NACHSATZ;
+  const arten = viele ? ['einschub', 'wo', 'vorsatz', ...anfaenge] : ['einschub', 'wo', 'nachsatz'];
+  let art = Sitzung.zieh(viele ? 'ortsbild-einbau-viele' : 'ortsbild-einbau', arten) || 'einschub';
+  if (art === 'wo' && !mitWo) art = eigenerSatz ? 'nachsatz' : 'einschub';
+  if (art === 'vorsatz' && bild.startsWith('wo ')) art = 'nachsatz';
+  if (art !== 'einschub' && art !== 'wo' && !eigenerSatz) art = mitWo ? 'wo' : 'einschub';
+  if ((art === 'einschub' || art === 'wo') && [...bild].length > 85 && eigenerSatz) art = 'nachsatz';
+  if (art === 'einschub') return { inOrtBild: inOrtText + ', ' + bild + ',' };
+  if (art === 'wo' && mitWo) return { inOrtBild: inOrtText + ', ' + mitWo + ',' };
+  const punkt = bild.endsWith('.‘') ? '' : '.';
+  if (art === 'vorsatz') return { inOrtBild: inOrtText, vorsatz: 'Das Ganze spielt in ' + bild + punkt };
+  const anfang = anfaenge.includes(art) ? art : (Sitzung.zieh('ortsbild-nachsatz', anfaenge) || 'Und das ');
+  const ort = bild.startsWith('wo ') ? 'dort, ' + bild : 'in ' + bild;
+  return { inOrtBild: inOrtText, nachsatz: anfang + ort + punkt };
 }
 
 function ausblick(form, alter, stufe, w) {
@@ -344,10 +389,12 @@ function deuten(form, ort, roh, alter, stern, jahr) {
   w.form = form.mitArtikel;
   w.Form = ersterGross(form.mitArtikel);
   if (name) w.name = name;
-  const bild = Sitzung.zieh('ortsbild-' + ort.id, ortsbilder(ort.id).filter(b => passt(b, stufe)));
-  const inOrtBild = bild ? inOrt(ort) + ', ' + bild + ',' : inOrt(ort);
-  w.inOrtBild = inOrtBild;
-  w.InOrtBild = ersterGross(inOrtBild);
+  const bilder = ortsbilder(ort.id).filter(b => passt(b, stufe));
+  const ohneForm = bilder.filter(b => !nennt(b, form));
+  // Sind alle Fakten des Orts verbraucht, kommt keiner mehr statt einer Wiederholung.
+  const bild = Sitzung.ziehEinmalig('ortsbild-' + ort.id, ohneForm.length ? ohneForm : bilder);
+  w.inOrtBild = bild ? inOrt(ort) + ', ' + bild + ',' : inOrt(ort);
+  w.InOrtBild = ersterGross(w.inOrtBild);
 
   const saetze = [];
   bisher = [];
@@ -358,9 +405,27 @@ function deuten(form, ort, roh, alter, stern, jahr) {
 
     const fd = formSatz(form, stufe, w);
     const schonGenannt = fd ? nennt(fd, form) : false;
+    const giessVorlagen = schonGenannt ? D.deutung.giessenOhneForm : D.deutung.giessen;
+    let nachsatz = null;
+    if (bild) {
+      const e = ortsbildEinbau(bild, inOrt(ort), true, ort.id === 'berlin');
+      w.inOrtBild = e.inOrtBild;
+      w.InOrtBild = ersterGross(e.inOrtBild);
+      nachsatz = e.nachsatz || null;
+      if (e.vorsatz) saetze.push(e.vorsatz);
+    }
     bisher = [...saetze, fd || ''];
-    const g = zieh(schonGenannt ? 'giessen-ohne-form' : 'giessen', schonGenannt ? D.deutung.giessenOhneForm : D.deutung.giessen, w);
-    if (g) saetze.push(g + (g.endsWith('?') || g.endsWith('.') ? '' : '.'));
+    let giessWahl = giessVorlagen;
+    if (nachsatz) {
+      const doppelt = nachsatz.startsWith('Ausgerechnet');
+      const passend = giessVorlagen.filter(v => !v.endsWith('?') && !(doppelt && v.toLowerCase().includes('ausgerechnet')));
+      if (passend.length) giessWahl = passend;
+    }
+    const g = zieh(schonGenannt ? 'giessen-ohne-form' : 'giessen', giessWahl, w);
+    if (g) {
+      saetze.push(g + (g.endsWith('?') || g.endsWith('.') ? '' : '.'));
+      if (nachsatz) saetze.push(nachsatz);
+    }
     if (fd) saetze.push(fd);
     bisher = [...saetze];
 
@@ -371,7 +436,20 @@ function deuten(form, ort, roh, alter, stern, jahr) {
     }
     bisher = [...saetze];
     let schluss = null;
-    if (alter != null) { w.alter = String(alter); schluss = alterssatz(alter, stufe, w); }
+    if (alter != null) {
+      w.alter = String(alter);
+      // Sind die Alterssätze dieser Gruppe verbraucht, kommt erst sechsmal der Ausblick, dann beginnen sie von vorn.
+      const gruppe = altersgruppe(alter);
+      const topfPause = `alterpause-${gruppe}-`;
+      const pause = Sitzung.freie(topfPause, ['1', '2', '3', '4', '5', '6']);
+      const frische = Sitzung.freie('alter-' + gruppe, alterssatzVorlagen(alter, stufe, w, form));
+      const a = !frische.length && pause.length ? ausblick(form, alter, stufe, w) : null;
+      if (a) { Sitzung.zieh(topfPause, pause); schluss = a; }
+      else {
+        if (!frische.length) Sitzung.vergiss(topfPause);
+        schluss = alterssatz(alter, stufe, w, form);
+      }
+    }
     const s = schluss || ausblick(form, alter, stufe, w);
     if (s) saetze.push(s);
   } finally { bisher = []; }
