@@ -944,6 +944,15 @@ function ansichtGruppe() {
 
 // ---------- Ablauf ----------
 
+// Anonymer Zähler (GoatCounter, ohne Cookies): zählt nur, wie oft etwas passiert, nie was eingegeben wurde.
+function zaehlen(pfad, titel) {
+  try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: pfad, title: titel, event: true }); } catch (e) {}
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[href]');
+  if (a && a.href.indexOf('apps.apple.com') !== -1) zaehlen('app-store', 'Klick zum App Store');
+});
+
 const buehne = () => $('#buehne');
 
 function render() {
@@ -966,6 +975,7 @@ function zeigen() {
 function weiter(schritt) { S.schritt = schritt; render(); zeigen(); }
 
 function deutungErzeugen(form) {
+  zaehlen('deutung', 'Deutung erstellt');
   const p = S.spieler[S.index];
   const alter = alterZahl(p.alter);
   p.form = form;
@@ -977,6 +987,7 @@ function deutungErzeugen(form) {
 }
 
 function rundeStarten(modus, anzahl, mitRad = false) {
+  zaehlen(mitRad ? 'start-zufallsrad' : 'start-' + modus, mitRad ? 'Start: Zufallsrad' : modus === 'runde' ? 'Start: Runde' : 'Start: Allein');
   S.modus = modus;
   S.spieler = Array.from({ length: anzahl }, neuerSpieler);
   S.index = 0;
@@ -989,10 +1000,12 @@ function zumGruppenorakel() {
   const runde = gegossen().map(p => ({ name: p.name, form: p.form, alter: p.alterZahl ?? null }));
   if (runde.length < 2) { S = START(); render(); zeigen(); return; }
   S.gruppe = gruppenorakel(runde, ortFinden(S.ortID), zieljahr());
+  zaehlen('gruppenorakel', 'Gruppenorakel');
   weiter('gruppe');
 }
 
 async function teilen(text) {
+  zaehlen('teilen', 'Teilen getippt');
   const url = location.href.split('#')[0];
   const daten = { title: 'Bleigießen-Orakel', text: text + '\n\nSelbst gießen:', url };
   try { if (navigator.share) { await navigator.share(daten); return; } }
@@ -1093,7 +1106,7 @@ function aktion(a, k) {
     }
     case 'raten-weiter': { const r = S.raten; r.tipp = null; if (r.pos + 1 < r.karten.length) r.pos++; else r.phase = 'ende'; weiter('raten'); break; }
     case 'raten-schliessen': S.raten = null; weiter('gruppe'); break;
-    case 'lexikon': S.lex = { suche: '', kategorie: '', form: null }; weiter('lexikon'); break;
+    case 'lexikon': zaehlen('lexikon', 'Formen-Lexikon'); S.lex = { suche: '', kategorie: '', form: null }; weiter('lexikon'); break;
     case 'lex-kat': S.lex.kategorie = k.dataset.id; render(); break;
     case 'lex-form': S.lex.form = k.dataset.id; weiter('lexform'); break;
     case 'lexikon-zurueck': S.lex.form = null; weiter('lexikon'); break;
